@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Herramientas de IA para investigación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EAF4F3;
+    --surface:#ffffff;
+    --border:#cfe3e1;
+    --text:#1B2A2F;
+    --text-secondary:#3f5458;
+    --text-muted:#6E8C93;
+    --accent:#0E7C86;
+    --accent-weak:#dcf0ee;
+    --good:#3A9A6E;
+    --good-weak:#e2f3ea;
+    --warn:#B9790F;
+    --warn-weak:#fbead0;
+    --inst:#5B4B8A;
+    --inst-weak:#ece7f5;
+    --font-display:'Fraunces', Georgia, serif;
+    --font-body:'Source Sans 3', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0E3F47;
+      --surface:#123E42;
+      --border:#1f5a60;
+      --text:#EAF4F3;
+      --text-secondary:#bcd7d6;
+      --text-muted:#8fb3b6;
+      --accent:#59c7bf;
+      --accent-weak:#163f3f;
+      --good:#6fcf9b;
+      --good-weak:#163a2c;
+      --warn:#f2a93b;
+      --warn-weak:#3a2d14;
+      --inst:#b0a3e0;
+      --inst-weak:#2c2440;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0E3F47;
+    --surface:#123E42;
+    --border:#1f5a60;
+    --text:#EAF4F3;
+    --text-secondary:#bcd7d6;
+    --text-muted:#8fb3b6;
+    --accent:#59c7bf;
+    --accent-weak:#163f3f;
+    --good:#6fcf9b;
+    --good-weak:#163a2c;
+    --warn:#f2a93b;
+    --warn-weak:#3a2d14;
+    --inst:#b0a3e0;
+    --inst-weak:#2c2440;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    line-height:1.5;
+    padding-bottom:48px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px;}
+  header.top{
+    position:sticky;top:0;z-index:20;
+    background:var(--bg);
+    border-bottom:1px solid var(--border);
+    padding:18px 0 14px;
+  }
+  h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:clamp(1.5rem,2.6vw,2.1rem);
+    margin:0 0 4px;
+    text-wrap:balance;
+  }
+  .sub{color:var(--text-secondary);font-size:.95rem;margin:0 0 14px;}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  #search{
+    flex:1 1 220px;min-width:180px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:10px;
+    padding:9px 12px;
+    font-size:.95rem;
+    font-family:var(--font-body);
+  }
+  #search:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .chip-group{display:flex;gap:6px;flex-wrap:wrap;}
+  .chip{
+    appearance:none;border:1px solid var(--border);background:var(--surface);
+    color:var(--text-secondary);
+    border-radius:999px;padding:7px 14px;font-size:.85rem;font-family:var(--font-body);
+    cursor:pointer;transition:background .15s,color .15s,border-color .15s;
+    white-space:nowrap;
+  }
+  .chip:hover{border-color:var(--accent);}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:.78rem;color:var(--text-muted);}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .dot.good{background:var(--good);}
+  .dot.warn{background:var(--warn);}
+  .dot.inst{background:var(--inst);}
+
+  .download-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    background:var(--accent-weak);border:1px solid var(--accent);border-radius:12px;
+    padding:12px 16px;margin:18px 0 0;
+  }
+  .download-bar p{margin:0;font-size:.88rem;color:var(--text);}
+  .download-bar strong{font-family:var(--font-display);}
+  .btn-download{
+    display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+    background:var(--accent);color:#fff;border:none;border-radius:999px;
+    padding:9px 16px;font-size:.85rem;font-weight:600;font-family:var(--font-body);
+    text-decoration:none;cursor:pointer;
+  }
+  .btn-download svg{width:14px;height:14px;fill:#fff;flex:none;}
+
+  main{padding-top:22px;}
+  .fase{margin-bottom:34px;}
+  .fase-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;}
+  .fase-num{
+    font-family:var(--font-display);font-weight:700;color:var(--accent);
+    font-size:.95rem;border:1px solid var(--accent);border-radius:999px;
+    padding:2px 10px;flex:none;
+  }
+  .fase-title{font-family:var(--font-display);font-size:1.15rem;font-weight:600;margin:0;}
+  .fase-desc{color:var(--text-secondary);font-size:.88rem;margin:2px 0 0;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;}
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:16px 16px 14px;display:flex;flex-direction:column;gap:9px;
+  }
+  .card-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 10px;}
+  .name-row{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 100%;}
+  .icon-wrap{
+    width:34px;height:34px;border-radius:9px;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--accent-weak);overflow:hidden;position:relative;
+  }
+  .icon-wrap img{width:19px;height:19px;object-fit:contain;}
+  .icon-fallback{
+    display:none;align-items:center;justify-content:center;
+    width:100%;height:100%;font-family:var(--font-display);font-weight:700;
+    font-size:.85rem;color:var(--accent);
+  }
+  .card-name{font-family:var(--font-display);font-weight:600;font-size:1.03rem;margin:0;min-width:0;overflow-wrap:break-word;}
+  .link-row{margin-left:auto;}
+  .tool-link{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;font-weight:600;color:var(--accent);text-decoration:none;}
+  .tool-link svg{width:12px;height:12px;fill:var(--accent);flex:none;}
+  .badge{
+    font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;
+    padding:3px 8px;border-radius:999px;white-space:nowrap;flex:none;
+  }
+  .badge.good{background:var(--good-weak);color:var(--good);}
+  .badge.warn{background:var(--warn-weak);color:var(--warn);}
+  .badge.inst{background:var(--inst-weak);color:var(--inst);}
+  .field-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin:0;}
+  .field-value{font-size:.86rem;color:var(--text);margin:1px 0 0;}
+  .uso{font-size:.86rem;color:var(--text-secondary);margin:0;}
+  .diff{font-size:.82rem;color:var(--text-secondary);margin:0;font-style:italic;}
+  .price-row{
+    display:flex;justify-content:space-between;gap:10px;margin-top:4px;
+    border-top:1px dashed var(--border);padding-top:9px;
+  }
+  .price-col{flex:1;min-width:0;}
+  .empty{display:none;text-align:center;color:var(--text-muted);padding:40px 0;font-size:.95rem;}
+  footer{max-width:1180px;margin:30px auto 0;padding:0 20px;color:var(--text-muted);font-size:.78rem;border-top:1px solid var(--border);padding-top:14px;}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Herramientas de IA para investigación</h1>
+    <p class="sub">Qué hace cada una, qué la diferencia, y cuánto cuesta — organizadas por etapa del proceso de investigación.</p>
+    <div class="controls">
+      <input id="search" type="text" placeholder="Buscar herramienta (ej: Zotero, mapeo, PDF)…" aria-label="Buscar herramienta">
+      <div class="chip-group" id="faseFilters">
+        <button class="chip active" data-fase="all">Todas las fases</button>
+        <button class="chip" data-fase="1">1 · Exploración</button>
+        <button class="chip" data-fase="2">2 · Búsqueda</button>
+        <button class="chip" data-fase="3">3 · Mapeo</button>
+        <button class="chip" data-fase="4">4 · Lectura y organización</button>
+        <button class="chip" data-fase="5">5 · Asistentes y ética</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><span class="dot good"></span> Gratis / freemium accesible</span>
+      <span><span class="dot warn"></span> Pago o límite ajustado</span>
+      <span><span class="dot inst"></span> Acceso institucional / variable</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="fasesContainer"></div>
+  <p class="empty" id="emptyMsg">Ninguna herramienta coincide con la búsqueda.</p>
+</main>
+
+<footer class="wrap">
+  Precios y límites del plan free verificados en diciembre de 2026; las empresas los cambian seguido, así que conviene confirmar en el sitio de cada herramienta antes de una clase. "Acceso institucional" significa que el alcance real depende del convenio de tu universidad o biblioteca. Los íconos son los logos oficiales de cada herramienta cuando están disponibles; donde no, se muestra una inicial.
+</footer>
+
+<script>
+const ICON_BASE = "https://cdn.jsdelivr.net/npm/simple-icons@11/icons/";
+function iconUrl(slug){ return slug ? ICON_BASE + slug + ".svg" : null; }
+
+const FASES = [
+  {
+    num: 1, title: "Exploración del tema", key:"1",
+    desc: "Sin buscar fuentes reales todavía: sirve para sobrevolar el área y generar palabras clave e hipótesis.",
+    tools: [
+      {
+        nombre:"ChatGPT", icon:"openai", mono:"GPT", url:"https://chat.openai.com",
+        uso:"Sobrevolar el área de estudio y pedir subtemas y debates principales en lenguaje natural.",
+        diff:"El modelo generativo más usado para esta etapa; estructura ideas en minutos.",
+        free:"~10 mensajes cada 5h en el modelo principal; luego pasa a un modelo más liviano.",
+        pago:"ChatGPT Plus: USD 20/mes.",
+        tier:"warn"
+      },
+      {
+        nombre:"Claude", icon:"claude", mono:"C", url:"https://claude.ai",
+        uso:"Generar palabras clave e hipótesis en español e inglés a partir de una descripción del tema.",
+        diff:"Sigue instrucciones largas con más consistencia en textos extensos.",
+        free:"Uso limitado cada 5h y por semana (tope no publicado).",
+        pago:"Claude Pro: USD 20/mes (USD 17/mes pagando anual).",
+        tier:"warn"
+      },
+      {
+        nombre:"Gemini", icon:"googlegemini", mono:"G", url:"https://gemini.google.com",
+        uso:"Explorar subtemas y debates del área, integrado con el resto de apps de Google.",
+        diff:"Se conecta directo con Google Drive y Docs para seguir trabajando el resultado ahí.",
+        free:"Acceso básico + 15GB de almacenamiento compartido en la cuenta Google.",
+        pago:"Google AI Pro: USD 19,99/mes.",
+        tier:"warn"
+      },
+      {
+        nombre:"Deepseek", icon:"deepseek", mono:"DS", url:"https://chat.deepseek.com",
+        uso:"Alternativa gratuita para sobrevolar el tema y generar hipótesis iniciales.",
+        diff:"Chat web sin costo y modelo abierto; buena opción cuando no hay presupuesto para suscripción.",
+        free:"Chat web sin límite publicado claro.",
+        pago:"Sin suscripción fija; la API cobra por uso, muy económica.",
+        tier:"good"
+      }
+    ]
+  },
+  {
+    num:2, title:"Búsqueda científica especializada", key:"2",
+    desc:"Con citas y evidencia real: buscadores y bases que enlazan cada afirmación a un artículo.",
+    tools:[
+      {
+        nombre:"Perplexity (Modo Académico)", icon:"perplexity", mono:"P", url:"https://www.perplexity.ai",
+        uso:"Primera búsqueda exploratoria de literatura, entrega un resumen con fuentes numéricas enlazadas.",
+        diff:"Genera un texto fluido donde cada afirmación lleva un número que remite directamente al artículo original.",
+        free:"~5 búsquedas en modo Pro por día; sin acceso a Deep Research ni cambio de modelo.",
+        pago:"Perplexity Pro: USD 20/mes.",
+        tier:"warn"
+      },
+      {
+        nombre:"Semantic Scholar", icon:null, mono:"SS", url:"https://www.semanticscholar.org",
+        uso:"Buscar, aplicar filtros estrictos (año, tipo de publicación, disponibilidad de PDF), guardar en bibliotecas y programar alertas.",
+        diff:"Ofrece TLDR (Too Long; Didn't Read): una síntesis de IA en una sola línea para decidir en segundos si conviene abrir el PDF.",
+        free:"Búsquedas, lectura y alertas ilimitadas. Gratis en su totalidad para uso académico individual.",
+        pago:"No tiene plan pago individual; solo API empresarial con cotización aparte.",
+        tier:"good"
+      },
+      {
+        nombre:"Consensus", icon:null, mono:"CO", url:"https://consensus.app",
+        uso:"Responder preguntas científicas concretas de sí/no o de impacto directo.",
+        diff:"Incluye el Consensus Meter: una métrica visual del porcentaje de estudios que responde afirmativa, negativa o neutralmente.",
+        free:"10 mensajes Pro por mes + 3 búsquedas Deep Search por mes.",
+        pago:"Tiene plan individual de pago; precio a confirmar en consensus.app/pricing antes de anunciarlo en clase.",
+        tier:"warn"
+      },
+      {
+        nombre:"Elicit", icon:null, mono:"EL", url:"https://elicit.com",
+        uso:"Analizar y comparar metodologías de múltiples artículos científicos.",
+        diff:"Extrae automáticamente población estudiada, método y resultados clave de cada artículo y los organiza en tabla comparativa.",
+        free:"Búsquedas y resúmenes ilimitados; chat/resumen de hasta 4 papers a la vez y 10 PDFs propios por mes.",
+        pago:"Plus: USD 12/mes. Pro: USD 49/mes.",
+        tier:"warn"
+      },
+      {
+        nombre:"SciELO / Redalyc", icon:null, mono:"SR", url:"https://scielo.org",
+        uso:"Bases de acceso abierto indispensables para garantizar representación de literatura hispanohablante y regional.",
+        diff:"Evitan el sesgo de cobertura del inglés que tienen los algoritmos globales.",
+        free:"100% gratis y de acceso abierto, sin cuenta necesaria.",
+        pago:"No tiene plan pago.",
+        tier:"good"
+      },
+      {
+        nombre:"Google Scholar", icon:"googlescholar", mono:"GS", url:"https://scholar.google.com",
+        uso:"Motor tradicional indispensable para una primera barrida amplia de literatura.",
+        diff:"Indexa prácticamente todo (preprints, tesis, informes), no solo revistas con revisión por pares.",
+        free:"100% gratis, sin límites de búsqueda.",
+        pago:"No tiene plan pago.",
+        tier:"good"
+      },
+      {
+        nombre:"IEEE Xplore", icon:"ieee", mono:"IEEE", url:"https://ieeexplore.ieee.org",
+        uso:"Motor indispensable para literatura de ingeniería y ciencias de la computación.",
+        diff:"Cobertura profunda de estándares y actas de conferencias técnicas, difícil de encontrar en otras bases.",
+        free:"Búsqueda de metadatos y resúmenes gratis.",
+        pago:"Descarga del PDF requiere suscripción institucional (variable según convenio) o compra por artículo, aprox. USD 33 cada uno.",
+        tier:"inst"
+      }
+    ]
+  },
+  {
+    num:3, title:"Mapeo de redes de citas", key:"3",
+    desc:"Descubrimiento a partir de semillas: 2 o 3 artículos clave que ya sabés que sirven.",
+    tools:[
+      {
+        nombre:"Research Rabbit", icon:null, mono:"RR", url:"https://www.researchrabbit.ai",
+        uso:"Expandir la búsqueda a partir de artículos clave (\"semillas\") que ya sabés que sirven.",
+        diff:"Crea una red dinámica que muestra qué trabajos citaron tus semillas, a quiénes citaron ellas y qué otros artículos similares existen.",
+        free:"Gratis, sin límites publicados de uso básico.",
+        pago:"No tiene plan pago individual confirmado.",
+        tier:"good"
+      },
+      {
+        nombre:"Litmaps", icon:null, mono:"LM", url:"https://www.litmaps.com",
+        uso:"Visualizar la evolución temporal de un campo de investigación.",
+        diff:"Muestra los artículos en un eje cronológico (año de publicación vs. cantidad de citas), para ver de un vistazo los más influyentes y los más recientes.",
+        free:"Plan free con límite de mapas/artículos guardados (cifra exacta a confirmar en litmaps.com/pricing).",
+        pago:"Tiene plan pago; precio a confirmar antes de anunciarlo en clase.",
+        tier:"warn"
+      },
+      {
+        nombre:"Connected Papers", icon:null, mono:"CP", url:"https://www.connectedpapers.com",
+        uso:"Encontrar revisiones de literatura y trabajos de base (prior works y derivative works).",
+        diff:"Agrupa los artículos por similitud bibliográfica (referencias compartidas), aunque no se citen directamente entre sí.",
+        free:"Cierto límite de grafos por mes sin registrarse; una cuenta gratuita registrada amplía el límite.",
+        pago:"Tiene plan Premium; precio a confirmar en connectedpapers.com antes de anunciarlo en clase.",
+        tier:"warn"
+      }
+    ]
+  },
+  {
+    num:4, title:"Lectura protegida, fichado y organización", key:"4",
+    desc:"Trabajar con tus propios PDF de forma segura, y guardar y enlazar lo que vas encontrando.",
+    tools:[
+      {
+        nombre:"Gemini Notebook", icon:"googlegemini", mono:"GN", url:"https://notebooklm.google.com",
+        uso:"Interactuar de forma segura únicamente con tus propios archivos PDF cargados.",
+        diff:"Funciona como entorno cerrado (RAG) donde la IA no busca en todo internet: evita alucinaciones y da citas ancladas que abren la página y el párrafo exacto del PDF.",
+        free:"Gratis, con límite de cantidad de notebooks y de fuentes por notebook.",
+        pago:"Incluido en Google AI Pro (USD 19,99/mes) o Google One AI Premium.",
+        tier:"good"
+      },
+      {
+        nombre:"Obsidian", icon:"obsidian", mono:"OB", url:"https://obsidian.md",
+        uso:"Construir una \"bóveda de conocimiento\" duradera con notas enlazadas.",
+        diff:"Usa archivos en texto plano Markdown (.md) que perduran en el tiempo, y conecta notas con [[doble corchete]], formando un grafo visual de ideas.",
+        free:"La app y el uso local son gratis siempre, incluso para uso de investigación.",
+        pago:"Obsidian Sync (sincronizar entre dispositivos) y Publish son add-ons de pago mensual, aparte de la app.",
+        tier:"good"
+      },
+      {
+        nombre:"Zotero", icon:"zotero", mono:"Z", url:"https://www.zotero.org",
+        uso:"Gestor bibliográfico de código abierto para almacenar y citar fuentes.",
+        diff:"Gratuito y muy flexible para vincular con procesadores de texto.",
+        free:"300 MB de almacenamiento en la nube gratis.",
+        pago:"Planes de almacenamiento adicional desde unos pocos USD/mes.",
+        tier:"good"
+      },
+      {
+        nombre:"Mendeley", icon:"mendeley", mono:"M", url:"https://www.mendeley.com",
+        uso:"Gestor bibliográfico para almacenar y citar fuentes, con más almacenamiento inicial.",
+        diff:"Ofrece más almacenamiento gratuito inicial en la nube, pero está ligado al ecosistema propietario de Elsevier.",
+        free:"2 GB de almacenamiento gratis.",
+        pago:"Planes de almacenamiento adicional de pago.",
+        tier:"good"
+      }
+    ]
+  },
+  {
+    num:5, title:"Asistentes personalizados y declaración ética", key:"5",
+    desc:"Estandarizar cómo trabajás con IA y documentar su uso para cumplir con las normas de publicación.",
+    tools:[
+      {
+        nombre:"Skills (Claude y Gemini)", icon:null, mono:"SK",
+        uso:"Reemplazar instrucciones sueltas por procedimientos estandarizados que guían al asistente paso a paso.",
+        diff:"Son manuales operativos empaquetados (SKILL.md) que ejecutan una tarea, aplican paradas de control y entregan el resultado en plantillas estandarizadas. Google retiró los Gems en noviembre de 2026 y los reemplazó por este mismo esquema de Skills.",
+        free:"Se usan dentro de la cuenta de Claude o Gemini que ya tengas (gratis o de pago).",
+        pago:"No tienen costo propio aparte del plan de la IA que las ejecuta.",
+        tier:"good"
+      },
+      {
+        nombre:"Matriz GAIDeT", icon:null, mono:"GD",
+        uso:"Registrar la bitácora de uso de IA desde el primer día de trabajo.",
+        diff:"Convierte la planilla de registro (herramienta, etapa, rol de la IA, prompt y método de verificación) en la declaración formal de uso de IA que exigen normas internacionales (APA, COPE, ICMJE) al publicar.",
+        free:"Es una planilla/plantilla, no un servicio: no tiene costo.",
+        pago:"No aplica.",
+        tier:"good"
+      }
+    ]
+  }
+];
+
+const container = document.getElementById('fasesContainer');
+const emptyMsg = document.getElementById('emptyMsg');
+
+function tierLabel(tier){
+  if(tier==='good') return 'Gratis / accesible';
+  if(tier==='warn') return 'Pago / límite ajustado';
+  return 'Institucional / variable';
+}
+
+function render(){
+  container.innerHTML = '';
+  FASES.forEach(fase=>{
+    const section = document.createElement('section');
+    section.className = 'fase';
+    section.dataset.fase = fase.key;
+    section.innerHTML = `
+      <div class="fase-head">
+        <span class="fase-num">Fase ${fase.num}</span>
+        <div>
+          <h2 class="fase-title">${fase.title}</h2>
+          <p class="fase-desc">${fase.desc}</p>
+        </div>
+      </div>
+      <div class="grid">
+        ${fase.tools.map(t=>`
+          <article class="card" data-search="${(t.nombre+' '+t.uso+' '+t.diff).toLowerCase()}">
+            <div class="card-top">
+              <div class="name-row">
+                <span class="icon-wrap">
+                  ${t.icon ? `<img src="${iconUrl(t.icon)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : ''}
+                  <span class="icon-fallback" style="${t.icon ? '' : 'display:flex'}">${t.mono}</span>
+                </span>
+                <h3 class="card-name">${t.nombre}</h3>
+              </div>
+              <span class="badge ${t.tier}">${tierLabel(t.tier)}</span>
+              ${t.url ? `<span class="link-row"><a class="tool-link" href="${t.url}" target="_blank" rel="noopener">Ir al sitio <svg viewBox="0 0 24 24"><path d="M14 3v2h3.59L7 15.59 8.41 17 19 6.41V10h2V3h-7zM19 19H5V5h7V3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7z"/></svg></a></span>` : ''}
+            </div>
+            <div>
+              <p class="field-label">Para qué sirve</p>
+              <p class="uso">${t.uso}</p>
+            </div>
+            <div>
+              <p class="field-label">Qué la diferencia</p>
+              <p class="diff">${t.diff}</p>
+            </div>
+            <div class="price-row">
+              <div class="price-col">
+                <p class="field-label">Límite plan free</p>
+                <p class="field-value">${t.free}</p>
+              </div>
+            </div>
+            <div class="price-row">
+              <div class="price-col">
+                <p class="field-label">Precio plan pago</p>
+                <p class="field-value">${t.pago}</p>
+              </div>
+            </div>
+          </article>
+        `).join('')}
+      </div>
+    `;
+    container.appendChild(section);
+  });
+  applyFilters();
+}
+
+let activeFase = 'all';
+
+function applyFilters(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  let anyVisible = false;
+  document.querySelectorAll('.fase').forEach(section=>{
+    const faseMatch = activeFase==='all' || section.dataset.fase===activeFase;
+    let faseHasVisible = false;
+    section.querySelectorAll('.card').forEach(card=>{
+      const match = faseMatch && (q==='' || card.dataset.search.includes(q));
+      card.style.display = match ? '' : 'none';
+      if(match) faseHasVisible = true;
+    });
+    section.style.display = faseHasVisible ? '' : 'none';
+    if(faseHasVisible) anyVisible = true;
+  });
+  emptyMsg.style.display = anyVisible ? 'none' : 'block';
+}
+
+document.getElementById('search').addEventListener('input', applyFilters);
+
+document.querySelectorAll('#faseFilters .chip').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#faseFilters .chip').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFase = btn.dataset.fase;
+    applyFilters();
+  });
+});
+
+render();
+</script>
+</body>
+</html>
